@@ -51,6 +51,7 @@ export function PaymentLinksView({
   const [expiresMinutes, setExpiresMinutes] = useState<string>('60');
   const [bankCode, setBankCode] = useState('TPB');
   const [accountNumber, setAccountNumber] = useState('');
+  const [accountHolder, setAccountHolder] = useState('');
   const [provider, setProvider] = useState<'vietqr' | 'payos'>('vietqr');
 
   const { notify } = useToast();

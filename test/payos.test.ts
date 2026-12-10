@@ -210,6 +210,32 @@ describe('PayOS payment links and webhook integration', () => {
       body: JSON.stringify(payosWebhook(1)),
     }), missingEnv);
     expect(missing.status).toBe(503);
+    expect(await missing.json()).toEqual({
+      error: 'Chưa cấu hình đủ Secrets payOS', missing_secrets: ['PAYOS_CHECKSUM_KEY'],
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('reports each missing runtime secret by name without exposing configured values', async () => {
+    for (const name of ['PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY'] as const) {
+      for (const value of [undefined, '', '   ']) {
+        const response = await worker.fetch(new Request('http://localhost/api/webhooks/payos', {
+          method: 'POST', body: '{}',
+        }), { ...env, [name]: value });
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual({
+          error: 'Chưa cấu hình đủ Secrets payOS', missing_secrets: [name],
+        });
+      }
+    }
+    const response = await worker.fetch(new Request('http://localhost/api/webhooks/payos', {
+      method: 'POST', body: '{}',
+    }), { ...env, PAYOS_CLIENT_ID: undefined, PAYOS_API_KEY: undefined, PAYOS_CHECKSUM_KEY: undefined });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'Chưa cấu hình đủ Secrets payOS',
+      missing_secrets: ['PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY'],
+    });
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });

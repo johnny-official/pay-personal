@@ -97,7 +97,12 @@ export async function createPayosPaymentLink(env: Env, input: {
 export async function ingestPayosWebhook(env: Env, rawBody: string,
   waitUntil?: (promise: Promise<unknown>) => void): Promise<Response> {
   const reply = (body: Record<string, unknown>, status = 200) => Response.json(body, { status });
-  if (!env.PAYOS_CLIENT_ID || !env.PAYOS_API_KEY || !env.PAYOS_CHECKSUM_KEY) return reply({ error: 'Chưa cấu hình đủ Secrets payOS' }, 503);
+  const missingSecrets = (['PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY'] as const)
+    .filter((name) => !env[name]?.trim());
+  if (missingSecrets.length) {
+    console.error('[pay-personal] payOS missing runtime secrets:', missingSecrets.join(', '));
+    return reply({ error: 'Chưa cấu hình đủ Secrets payOS', missing_secrets: missingSecrets }, 503);
+  }
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(rawBody);

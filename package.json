@@ -22,7 +22,8 @@
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "deploy": "pnpm run build && wrangler deploy",
+    "deploy": "pnpm run build && node scripts/deploy.mjs",
+    "deploy:worker": "node scripts/deploy.mjs",
     "mcp:stdio": "node scripts/mcp-stdio.mjs",
     "email:setup": "node scripts/setup-email-routing.mjs"
   },

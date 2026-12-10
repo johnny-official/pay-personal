@@ -270,7 +270,7 @@ export async function previewDuplicateTransaction(params: {
   };
 }
 
-async function commitParsedTransaction(params: {
+export async function commitParsedTransaction(params: {
   db: D1Database;
   env: Env;
   channel: InboundChannel | string;

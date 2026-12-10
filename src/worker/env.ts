@@ -8,6 +8,9 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   SESSION_SECRET?: string;
   INGEST_SECRET?: string;
+  PAYOS_CLIENT_ID?: string;
+  PAYOS_API_KEY?: string;
+  PAYOS_CHECKSUM_KEY?: string;
   APP_TITLE?: string;
   ALLOW_LOCAL_WEBHOOKS?: string;
   TURNSTILE_SITE_KEY?: string;

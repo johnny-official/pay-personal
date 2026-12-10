@@ -437,6 +437,7 @@ export const api = {
     bank_code: string;
     account_number: string;
     account_holder: string;
+    provider?: 'payos';
     expires_in_minutes?: number | null;
   }) =>
     requestJson<{ data: PaymentLinkRecord }>('/api/payment-links', {

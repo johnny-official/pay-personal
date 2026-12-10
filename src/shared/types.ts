@@ -164,6 +164,7 @@ export interface PaymentLinkRecord {
   paid_at: string | null;
   created_at: string;
   updated_at: string;
+  payos_checkout_url?: string;
 }
 
 export interface PublicPaymentCheckout {

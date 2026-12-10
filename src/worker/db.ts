@@ -221,6 +221,12 @@ const BOOTSTRAP_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_payment_links_order_code ON payment_links(order_code)`,
   `CREATE INDEX IF NOT EXISTS idx_payment_links_status ON payment_links(status)`,
+  `CREATE TABLE IF NOT EXISTS payos_payment_links (
+    local_link_id INTEGER PRIMARY KEY REFERENCES payment_links(id) ON DELETE CASCADE,
+    order_code INTEGER NOT NULL UNIQUE,
+    payment_link_id TEXT NOT NULL UNIQUE,
+    checkout_url TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS mcp_oauth_clients (
     client_id TEXT PRIMARY KEY,
     client_secret_hash TEXT,
@@ -2536,6 +2542,7 @@ export function mapPaymentLinkRow(row: Record<string, unknown>): PaymentLinkReco
     paid_at: row.paid_at ? String(row.paid_at) : null,
     created_at: String(row.created_at || ''),
     updated_at: String(row.updated_at || ''),
+    ...(row.payos_checkout_url ? { payos_checkout_url: String(row.payos_checkout_url) } : {}),
   };
 }
 
@@ -2645,13 +2652,13 @@ export async function listPaymentLinks(
   const limit = Math.min(200, Math.max(1, Number(filters.limit || 60)));
   if (filters.status) {
     const { results } = await db
-      .prepare('SELECT * FROM payment_links WHERE status = ? ORDER BY id DESC LIMIT ?')
+      .prepare('SELECT p.*, m.checkout_url AS payos_checkout_url FROM payment_links p LEFT JOIN payos_payment_links m ON m.local_link_id = p.id WHERE p.status = ? ORDER BY p.id DESC LIMIT ?')
       .bind(filters.status, limit)
       .all<Record<string, unknown>>();
     return results.map(mapPaymentLinkRow);
   }
   const { results } = await db
-    .prepare('SELECT * FROM payment_links ORDER BY id DESC LIMIT ?')
+    .prepare('SELECT p.*, m.checkout_url AS payos_checkout_url FROM payment_links p LEFT JOIN payos_payment_links m ON m.local_link_id = p.id ORDER BY p.id DESC LIMIT ?')
     .bind(limit)
     .all<Record<string, unknown>>();
   return results.map(mapPaymentLinkRow);

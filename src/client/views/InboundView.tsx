@@ -620,6 +620,41 @@ export function InboundView({
           </div>
 
           <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                <details className="raw-details">
+                  <summary>
+                    <span>Thiết lập thanh toán payOS</span>
+                  </summary>
+                  <div className="raw-details-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p style={{ margin: 0 }}>
+                      1. Tạo kênh thanh toán payOS trong bảng điều khiển payOS. Trong Cloudflare Worker, cấu hình các secret
+                      {' '}<code>PAYOS_CLIENT_ID</code>, <code>PAYOS_API_KEY</code> và <code>PAYOS_CHECKSUM_KEY</code>.
+                      Đây là secret phía máy chủ đã được hỗ trợ; không nhập hoặc lưu chúng trong trình duyệt.
+                    </p>
+                    <div className="field">
+                      <span className="field-label">Webhook URL trong cấu hình kênh payOS</span>
+                      <div className="copy-row">
+                        <input readOnly className="input mono" value={`${origin}/api/webhooks/payos`} aria-label="Webhook URL payOS" />
+                        <CopyButton value={`${origin}/api/webhooks/payos`} label="Webhook URL payOS" text="Chép URL" size="sm" />
+                      </div>
+                    </div>
+                    <p style={{ margin: 0 }}>
+                      2. Trong <strong>Link thanh toán → Tạo Link thanh toán mới</strong>, chọn nhà cung cấp <strong>payOS</strong>.
+                      Điền thông tin tài khoản/ngân hàng và đơn hàng bắt buộc; link trả về sẽ dùng trang checkout payOS.
+                    </p>
+                    <p style={{ margin: 0 }}>
+                      Webhook payOS được xác minh bằng checksum; không gửi <code>X-Api-Key</code>. Mẫu webhook dùng để xác minh
+                      (verification sample) chỉ được xác nhận, không tạo giao dịch.
+                    </p>
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                      <a href="https://payos.vn/docs/api/" target="_blank" rel="noopener noreferrer">
+                        Tài liệu API payOS <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                      <a href="https://payos.vn/docs/du-lieu-tra-ve/webhook/" target="_blank" rel="noopener noreferrer">
+                        Tài liệu webhook payOS <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                </details>
             {/* Shared URL & Key Box for Webhook Clients */}
             {guideClient !== 'gmail' && (
               <div className="flat-well" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

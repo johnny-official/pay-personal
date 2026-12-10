@@ -51,7 +51,7 @@ export function PaymentLinksView({
   const [expiresMinutes, setExpiresMinutes] = useState<string>('60');
   const [bankCode, setBankCode] = useState('TPB');
   const [accountNumber, setAccountNumber] = useState('');
-  const [accountHolder, setAccountHolder] = useState('');
+  const [provider, setProvider] = useState<'vietqr' | 'payos'>('vietqr');
 
   const { notify } = useToast();
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -124,6 +124,7 @@ export function PaymentLinksView({
         bank_code: bankCode,
         account_number: accountNumber.trim(),
         account_holder: accountHolder.trim().toUpperCase(),
+        ...(provider === 'payos' ? { provider: 'payos' as const } : {}),
         expires_in_minutes: expiresMinutes ? Number(expiresMinutes) : null,
       });
       notify(`Đã tạo Link thanh toán ${res.data.order_code}`);
@@ -158,7 +159,7 @@ export function PaymentLinksView({
   };
 
   const handleShareZalo = async (lk: PaymentLinkRecord) => {
-    const payUrl = `${origin}/pay/${lk.slug}`;
+    const payUrl = lk.payos_checkout_url || `${origin}/pay/${lk.slug}`;
     const amountPart = lk.expected_amount > 0 ? ` - ${formatVND(lk.expected_amount)}` : '';
     const shareText = `Đơn ${lk.order_code}${amountPart}. Mời quý khách mở link để quét mã VietQR thanh toán:\n${payUrl}`;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -259,6 +260,13 @@ export function PaymentLinksView({
               </div>
             )}
 
+              <label className="field">
+                <span className="field-label">Nhà cung cấp thanh toán</span>
+                <select className="select" value={provider} onChange={(e) => setProvider(e.target.value as 'vietqr' | 'payos')}>
+                  <option value="vietqr">VietQR (mặc định)</option>
+                  <option value="payos">payOS (thanh toán trực tuyến)</option>
+                </select>
+              </label>
             <div className="form-grid">
               <label className="field">
                 <span className="field-label">Tên đơn / Nội dung hiển thị cho khách</span>
@@ -436,7 +444,7 @@ export function PaymentLinksView({
               </thead>
               <tbody>
                 {links.map((lk) => {
-                  const payUrl = `${origin}/pay/${lk.slug}`;
+                  const payUrl = lk.payos_checkout_url || `${origin}/pay/${lk.slug}`;
                   const dt = formatShortDateTime(lk.created_at);
                   const diff = lk.expected_amount > 0 ? lk.paid_amount - lk.expected_amount : 0;
                   return (
@@ -476,7 +484,7 @@ export function PaymentLinksView({
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                           <CopyButton value={payUrl} label="link thanh toán" text="Chép Link" size="sm" />
                           <a
-                            href={`/pay/${lk.slug}`}
+                            href={payUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn btn-sm"

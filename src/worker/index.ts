@@ -130,6 +130,7 @@ import {
 } from './dispatcher';
 import { parseStoredMail } from '../shared/mail';
 import type { Env } from './env';
+import { createPayosPaymentLink, ingestPayosWebhook } from './payos';
 import {
   extractOrderId,
   htmlToCleanText,
@@ -1035,6 +1036,11 @@ async function handleApiRequest(
   }
 
   // ─── Inbound Gateways (Email HTTP & Webhook HTTP) ────────────────────────
+  if (method === 'POST' && path === '/api/webhooks/payos') {
+    const rawBody = await readBoundedText(request, MAX_JSON_BYTES);
+    return ingestPayosWebhook(env, rawBody, waitUntil);
+  }
+
   if (method === 'POST' && path === '/api/ingest/webhook') {
     const rawBody = await readBoundedText(request, MAX_JSON_BYTES);
     const auth = await verifyIngestAuth(request, rawBody, env);
@@ -2412,8 +2418,19 @@ async function handleVisionVerifyReceipt(params: {
         account_number?: string;
         account_holder?: string;
         expires_in_minutes?: number | null;
+        provider?: 'payos';
       }>(request);
       try {
+        if (body.provider !== undefined && body.provider !== 'payos') {
+          return json({ error: 'Nhà cung cấp không hợp lệ' }, 400);
+        }
+        if (body.provider === 'payos') {
+          const result = await createPayosPaymentLink(env, body, url.origin);
+          if (result.data.expires_at) {
+            await scheduleRealtimeWakeup(env, Date.parse(result.data.expires_at));
+          }
+          return json(result, 201);
+        }
         const created = await createPaymentLink(env.DB, {
           title: String(body.title || ''),
           order_code: body.order_code,

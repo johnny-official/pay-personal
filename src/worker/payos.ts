@@ -96,7 +96,10 @@ export async function createPayosPaymentLink(env: Env, input: {
 
 export async function ingestPayosWebhook(env: Env, rawBody: string,
   waitUntil?: (promise: Promise<unknown>) => void): Promise<Response> {
-  const reply = (body: Record<string, unknown>, status = 200) => Response.json(body, { status });
+  const reply = (body: Record<string, unknown>, status = 200) => {
+    if (status >= 400) console.error('[pay-personal] payOS webhook rejected:', status, body.error);
+    return Response.json(body, { status });
+  };
   const missingSecrets = (['PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY'] as const)
     .filter((name) => !env[name]?.trim());
   if (missingSecrets.length) {
@@ -114,9 +117,6 @@ export async function ingestPayosWebhook(env: Env, rawBody: string,
   }
   const data = body.data as Record<string, unknown>;
   if (!await validSignature(env, data, body.signature)) return reply({ error: 'Chữ ký payOS không hợp lệ' }, 401);
-  if (body.code !== '00' || body.success !== true || data.code !== '00') {
-    return reply({ error: 'Thanh toán payOS chưa thành công' }, 400);
-  }
   await ensureSchema(env.DB);
   const link = await env.DB.prepare(`SELECT p.*, m.payment_link_id FROM payos_payment_links m
     JOIN payment_links p ON p.id = m.local_link_id WHERE m.order_code = ?`)
@@ -124,6 +124,9 @@ export async function ingestPayosWebhook(env: Env, rawBody: string,
     .first<PaymentLinkRecord & { payment_link_id: string }>();
   // payOS sends signed sample payments when registering a webhook. No local mapping = no money.
   if (!link) return reply({ success: true, status: 'ignored' });
+  if (body.code !== '00' || body.success !== true || data.code !== '00') {
+    return reply({ error: 'Thanh toán payOS chưa thành công' }, 400);
+  }
   if (data.paymentLinkId !== link.payment_link_id || data.amount !== link.expected_amount ||
       !Number.isSafeInteger(data.amount) || Number(data.amount) <= 0 || data.currency !== 'VND' ||
       data.accountNumber !== link.account_number || typeof data.reference !== 'string' || !data.reference.trim()) {

@@ -148,6 +148,20 @@ describe('PayOS payment links and webhook integration', () => {
     expect(await count('transactions')).toBe(0);
   });
 
+  it('acknowledges signed unmapped verification samples regardless of payment status without ingestion', async () => {
+    const sample = payosWebhook(123, { code: '01' });
+    sample.signature = signature(sample.data);
+    sample.success = false;
+    const response = await postWebhook(sample);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, status: 'ignored' });
+    expect(await count('transactions')).toBe(0);
+    expect(await count('inbound_events')).toBe(0);
+    expect(mockFetch).not.toHaveBeenCalled();
+    sample.signature = 'bad';
+    expect((await postWebhook(sample)).status).toBe(401);
+  });
+
   it('rejects non-success webhook envelopes and provider lookup errors', async () => {
     mockFetch.mockResolvedValueOnce(createResponse());
     await createLink(70006);
